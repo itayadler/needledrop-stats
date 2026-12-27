@@ -62,6 +62,20 @@ async function daily(env) {
   }
 }
 
+// One-time catch-up: each call reads one older page of uploads, back to where the old data ends
+const OLD_DATA_ENDS = '2022-06-16'
+async function backfill(env) {
+  const at = await env.DB.prepare("select value from state where key = 'backfill'").first('value')
+  if (at === 'done') return { done: true }
+  const { next, videos } = await uploads(env, at ?? undefined)
+  const newer = videos.filter(v => v.publishedAt.slice(0, 10) > OLD_DATA_ENDS)
+  const r = newer.length ? await save(env, newer) : {}
+  const done = !next || newer.length < videos.length
+  await env.DB.prepare("insert into state values ('backfill', ?) on conflict(key) do update set value = excluded.value").bind(done ? 'done' : next).run()
+  const gaps = newer.filter(v => { const p = parse(v); return p.kind === 'review' && !p.label }).map(v => [v.id, v.title, v.description.slice(-350)])
+  return { done, until: videos.at(-1)?.publishedAt.slice(0, 10), ...r, gaps }
+}
+
 const json = (body, status = 200) => Response.json(body, { status })
 
 export default {
@@ -77,6 +91,9 @@ export default {
       const recent = await env.DB.prepare("select at from runs where at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', iif(ok, '-5 minutes', '-10 seconds')) limit 1").first()
       if (recent) return json({ error: `Already ran at ${recent.at}` }, 429)
       try { return json(await daily(env)) } catch (e) { return json({ error: 'The run failed. See the runs table.' }, 502) }
+    }
+    if (pathname === '/backfill' && req.method === 'POST') {
+      try { return json(await backfill(env)) } catch (e) { return json({ error: String(e.message).slice(0, 200) }, 502) }
     }
     return json({ error: 'Not found' }, 404)
   },

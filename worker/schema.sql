@@ -7,3 +7,4 @@ create table if not exists reviews (
 create index if not exists reviews_date on reviews(date);
 create table if not exists flagged (id text primary key, name text, reason text, date text, seen_at text not null);
 create table if not exists runs (at text primary key, ok integer not null, read integer, added integer, changed integer, flagged integer, note text);
+create table if not exists state (key text primary key, value text);

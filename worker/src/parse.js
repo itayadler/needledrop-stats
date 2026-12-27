@@ -35,7 +35,10 @@ export function details(text) {
 
 export function parse({ id, title, description, publishedAt }) {
   const text = description ?? ''
-  if (!/\bALBUM REVIEW\b/i.test(title)) return { kind: 'skip', reason: 'not an album review' }
+  if (!/\bALBUM REVIEW\b/i.test(title)) {
+    const s = score(text), kind = s.value !== null && details(text).label ? 'flag' : 'skip'
+    return { kind, reason: 'title is not ALBUM REVIEW: ' + s.raw, id, name: clean(title) }
+  }
   const name = clean(title.replace(/\s*\(?\bALBUM REVIEW\b.*$/i, ''))
   if (/^Review by\b/mi.test(text)) return { kind: 'skip', reason: 'guest review', name }
   const s = score(text)
