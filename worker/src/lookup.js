@@ -26,7 +26,7 @@ export function read({ artist, album }, page) {
 
 async function ask(params) {
   const res = await fetch(`${API}?${new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1', ...params })}`,
-    { headers: { 'api-user-agent': 'needledrop-stats (https://github.com/itayadler/needledrop-stats)' } })
+    { headers: { 'user-agent': 'needledrop-stats/1.0 (https://github.com/itayadler/needledrop-stats)' } })
   if (!res.ok) throw new Error(`Wikipedia answered ${res.status}`)
   return res.json()
 }
