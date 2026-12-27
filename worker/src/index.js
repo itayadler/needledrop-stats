@@ -1,4 +1,6 @@
 import { parse } from './parse.js'
+import { byTitle, bySearch } from './lookup.js'
+import { genreFrom } from './genre.js'
 
 const UPLOADS = 'UUt7fwAhXDy3oNFTAzF2o8Pw' // theneedledrop's uploads playlist
 const COLS = ['id', 'artist', 'album', 'score', 'pf', 'genre', 'date', 'label', 'styles', 'fav', 'least', 'img', 'sp']
@@ -30,7 +32,7 @@ export async function save(env, videos, now = new Date().toISOString()) {
     fav=excluded.fav, least=excluded.least, genre=iif(reviews.genre='', excluded.genre, reviews.genre), seen_at=excluded.seen_at`)
   const flag = env.DB.prepare('insert into flagged values (?,?,?,?,?) on conflict(id) do update set name=excluded.name, reason=excluded.reason, seen_at=excluded.seen_at')
   const batch = [
-    ...reviews.map(r => put.bind(r.id, r.artist, r.album, r.score, r.genre, r.date, r.label, r.styles, r.fav, r.least, now)),
+    ...reviews.map(r => put.bind(r.id, r.artist, r.album, r.score, r.genre || genreFrom(r.styles), r.date, r.label, r.styles, r.fav, r.least, now)),
     ...flags.map(({ v, p }) => flag.bind(v.id, p.name, p.reason, v.publishedAt.slice(0, 10), now)),
   ]
   if (batch.length) await env.DB.batch(batch)
@@ -54,12 +56,27 @@ async function daily(env) {
     const seeded = await seed(env)
     const { videos } = await uploads(env)
     const r = await save(env, videos, at)
-    await log.bind(at, 1, r.read, r.added, r.changed, r.flagged, seeded ? `seeded ${seeded}` : null).run()
-    return { seeded, ...r }
+    // Reviews are saved by now, so trouble at Wikipedia shouldn't fail the run
+    const scores = await pitchfork(env, at).then(p => `${p.found} of ${p.asked}`, e => `failed: ${e.message}`)
+    await log.bind(at, 1, r.read, r.added, r.changed, r.flagged, `${seeded ? `seeded ${seeded}, ` : ''}pitchfork ${scores}`).run()
+    return { seeded, ...r, pitchfork: scores }
   } catch (e) {
     await log.bind(at, 0, null, null, null, null, String(e.message).slice(0, 300)).run()
     throw e
   }
+}
+
+// Pitchfork often reviews an album later, and Wikipedia later still, so keep asking for 90 days, a few a day
+const RECENT = "pf is null and artist <> '' and date > date('now', '-90 days') order by pf_checked limit 3"
+const NEVER = "pf is null and artist <> '' and date > '2022-06-16' and pf_checked is null order by date limit 5"
+async function pitchfork(env, now, which = RECENT) {
+  const { results } = await env.DB.prepare(`select id, artist, album, styles from reviews where ${which}`).all()
+  if (!results.length) return { asked: 0, found: 0 }
+  const found = await byTitle(results)
+  for (const [i, a] of results.entries()) found[i] ??= await bySearch(a)
+  const put = env.DB.prepare("update reviews set pf = ?, pf_checked = ?, genre = iif(genre = '', ?, genre) where id = ?")
+  await env.DB.batch(results.map((a, i) => put.bind(found[i]?.pf ?? null, now, genreFrom(a.styles), a.id)))
+  return { asked: results.length, found: found.filter(f => f?.pf != null).length }
 }
 
 // One-time catch-up: each call reads one older page of uploads, back to where the old data ends
@@ -94,6 +111,9 @@ export default {
     }
     if (pathname === '/backfill' && req.method === 'POST') {
       try { return json(await backfill(env)) } catch (e) { return json({ error: String(e.message).slice(0, 200) }, 502) }
+    }
+    if (pathname === '/scores' && req.method === 'POST') {
+      try { return json(await pitchfork(env, new Date().toISOString(), NEVER)) } catch (e) { return json({ error: String(e.message).slice(0, 200) }, 502) }
     }
     return json({ error: 'Not found' }, 404)
   },
