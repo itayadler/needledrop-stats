@@ -1,1 +1,1 @@
-* [ ] update the scraper and add reviews after June 2022
+* [ ] alert when a daily run fails
