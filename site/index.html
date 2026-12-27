@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Needledrop Stats</title>
+<meta name="description" content="Every album Anthony Fantano scored from 2012 to June 2022, shelved by score. A fan site for finding something good to listen to.">
+<meta name="theme-color" content="#fcf281">
+<meta property="og:title" content="Needledrop Stats">
+<meta property="og:description" content="2,121 album reviews, shelved by score.">
+<meta property="og:image" content="https://needledrop.adler.codes/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top wrap">
+  <h1>Needledrop Stats</h1>
+  <p>Every album Anthony Fantano scored from January 2012 to June 2022, shelved by score. Pull one out to see his favourite tracks and watch the review.</p>
+</header>
+
+<main>
+  <form class="tools" id="tools" role="search">
+    <div class="wrap">
+      <input id="q" type="search" placeholder="Artist, album, label or style" aria-label="Search artist, album, label or style" autocomplete="off">
+      <select id="genre" aria-label="Genre"></select>
+      <select id="year" aria-label="Year"></select>
+      <button type="button" id="pick">Pick me a good one</button>
+    </div>
+  </form>
+
+  <section class="wrap" aria-label="All reviews by score">
+    <div id="shelf"></div>
+  </section>
+
+  <section class="wrap list" aria-labelledby="count">
+    <div class="listhead">
+      <h2 id="count" aria-live="polite">Loading reviews</h2>
+      <button type="button" id="clear" hidden>Clear filters</button>
+      <label>Sort by
+        <select id="sort">
+          <option value="high">Highest score</option>
+          <option value="low">Lowest score</option>
+          <option value="new">Newest review</option>
+          <option value="old">Oldest review</option>
+          <option value="fan">Liked more than Pitchfork</option>
+          <option value="foe">Liked less than Pitchfork</option>
+          <option value="az">Artist, A to Z</option>
+        </select>
+      </label>
+    </div>
+    <ol id="rows"></ol>
+    <button type="button" id="more" hidden>Show more</button>
+  </section>
+
+  <section class="wrap study" id="s-pf">
+    <h2>Pitchfork is usually the softer touch</h2>
+    <p id="pf-text"></p>
+    <div class="versus">
+      <figure>
+        <canvas id="scatter" role="img" aria-label="Each album placed by Pitchfork's score across and Fantano's score up. Most sit below the line where the two agree."></canvas>
+        <figcaption id="scatter-cap">Each mark is an album. Below the line, Pitchfork scored it higher.</figcaption>
+      </figure>
+      <div><h3>He liked it, they didn't</h3><ol class="gaps" id="fan"></ol></div>
+      <div><h3>They liked it, he didn't</h3><ol class="gaps" id="foe"></ol></div>
+    </div>
+  </section>
+
+  <section class="wrap study" id="s-genre">
+    <h2>Rap has it hardest, experimental has it easiest</h2>
+    <p>Share of each genre's reviews at every score from 0 to 10, with the average beside the name. Genres are Pitchfork's. Choose one to filter the shelf.</p>
+    <div id="genres"></div>
+  </section>
+
+  <section class="wrap study" id="s-artists">
+    <h2>The artists he keeps coming back to</h2>
+    <p id="artist-text"></p>
+    <div class="pair">
+      <div><h3>Highest average</h3><ol class="runs" id="best"></ol></div>
+      <div><h3>Lowest average</h3><ol class="runs" id="worst"></ol></div>
+    </div>
+  </section>
+
+  <section class="wrap study" id="s-years">
+    <h2>Ten years on, the average has barely moved</h2>
+    <p>Average score for each year, out of 10. 2022 stops in June. Choose a year to filter the shelf.</p>
+    <div id="years"></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>A fan site by <a href="https://adler.codes">Itay Adler</a>. The reviews belong to <a href="https://www.theneedledrop.com">The Needle Drop</a>, and this site isn't affiliated with it. <a href="https://github.com/itayadler/needledrop-stats">Code on GitHub</a>.</p>
+</footer>
+
+<div id="tip" aria-hidden="true" hidden></div>
+
+<dialog id="sleeve" aria-labelledby="s-album">
+  <div class="bar">
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="next">Next</button>
+    <button type="button" id="close">Close</button>
+  </div>
+  <div id="sleeve-body"></div>
+</dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>
