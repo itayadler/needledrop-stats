@@ -1,18 +1,12 @@
-[![Deploy static content to Pages](https://github.com/itayadler/needledrop-stats/actions/workflows/deploy.yml/badge.svg)](https://github.com/itayadler/needledrop-stats/actions/workflows/deploy.yml)
+# Needledrop Stats
 
-Project Needledrop Stats
-==========================
+[needledrop.adler.codes](https://needledrop.adler.codes): 2,121 album reviews by [The Needle Drop](https://www.theneedledrop.com), January 2012 to June 2022, shelved by score. A fan site, not affiliated with The Needle Drop.
 
-![Needledrop Logo](https://yt3.ggpht.com/-LzrgDO3iEdc/AAAAAAAAAAI/AAAAAAAAAAA/qh-jOfZDCg8/s100-c-k-no-mo-rj-c0xffffff/photo.jpg)
+The site is plain HTML, CSS and JS in `site/`, with no build step. Pushing to `master` publishes it through GitHub Pages.
 
+    npm run dev     # http://localhost:8000
+    npm run data    # rebuild site/reviews.json from public/tndstats.db (Node 22.5 or later)
 
-## What is this?
+## Adding reviews
 
-A calculated approach to finding great music to listen to by [theneedledrop.com](http://theneedledrop.com).
-
-## DIY
-
-- `yarn`
-- `YOUTUBE_API_KEY=your_api_key node index.js //by default outputs to reviews.json`
-
-Note: You will need a Google Developer project running in order to obtain a valid youtube api-key.
+`scrape_reviews.js` and `scrape_artists.js` fill `public/tndstats.db`. They date from 2022 and need `npm install` and a `YOUTUBE_API_KEY`. Run `npm run data` afterwards.
