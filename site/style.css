@@ -14,7 +14,7 @@ a{color:inherit;text-underline-offset:3px}
 .wrap{max-width:1320px;margin-inline:auto;padding-inline:var(--gut)}
 
 .top{padding-top:clamp(22px,4vw,52px);padding-bottom:clamp(16px,2.4vw,32px)}
-h1{font-size:min(8.6vw,7.15rem);font-weight:900;font-stretch:125%;line-height:.88;letter-spacing:-.045em;margin-left:-.04em}
+h1{font-size:min(8.6vw,6.75rem);font-weight:900;font-stretch:125%;line-height:.88;letter-spacing:-.045em;margin-left:-.04em}
 .top p{max-width:58ch;margin-top:clamp(14px,1.8vw,24px);font-size:clamp(1rem,1.35vw,1.2rem)}
 
 .tools{position:sticky;top:0;z-index:5;background:var(--yellow);padding-block:10px}
