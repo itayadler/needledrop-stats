@@ -23,6 +23,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Refresh the fallback copy of the reviews
+        run: |
+          curl -fsS --max-time 30 https://needledrop.itayadler.workers.dev/reviews.json -o /tmp/reviews.json \
+            && [ "$(jq '.rows | length' /tmp/reviews.json)" -gt 2500 ] && cp /tmp/reviews.json site/reviews.json \
+            || echo "::warning::Kept the older copy"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

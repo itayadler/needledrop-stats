@@ -1,1 +1,11 @@
-{ "name": "needledrop-worker", "private": true, "type": "module", "scripts": { "test": "node --no-warnings test/old-data.mjs" }, "devDependencies": { "wrangler": "^4.177.0" } }
+{
+  "name": "needledrop-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --no-warnings test/old-data.mjs && node test/lookup.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

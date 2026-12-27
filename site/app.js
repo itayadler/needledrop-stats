@@ -152,9 +152,9 @@ function show(r, list) {
   const by = r.artist && others > 1
     ? el('button', { type: 'button', textContent: r.artist, title: `See all ${others} reviews`, onclick: () => { $('#sleeve').close(); Object.assign(state, { q: r.artist, genre: '', year: '', score: '', sort: 'new' }); apply(); $('#count').scrollIntoView() } })
     : byline(r)
-  const img = r.img && el('img', { src: 'https://i.scdn.co/image/' + r.img, alt: '', width: 128, height: 128, onerror() { this.remove() } })
+  const img = el('img', { src: r.img ? 'https://i.scdn.co/image/' + r.img : `https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`, alt: '', width: 128, height: 128, onerror() { this.remove() } })
   $('#sleeve-body').replaceChildren(
-    el('div', { className: 'big' }, el('strong', { textContent: r.score, className: r.score === r.tier ? '' : 'long', ariaLabel: `Score ${r.score} out of 10` }), img || null),
+    el('div', { className: 'big' }, el('strong', { textContent: r.score, className: r.score === r.tier ? '' : 'long', ariaLabel: `Score ${r.score} out of 10` }), img),
     el('h2', { id: 's-album', textContent: r.album }), el('p', { className: 'by' }, by), acts,
     el('dl', {}, ...facts.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })])))
   const d = $('#sleeve')
@@ -225,22 +225,33 @@ function studies() {
 
   $('#years').append(...[...Map.groupBy(all, r => r.year)].map(([y, l]) => {
     const m = mean(l.map(r => r.score)), i = el('i'); i.style.height = m * 10 + '%'
-    return chooser('year', y, { ariaLabel: `${y}: average ${m.toFixed(1)} from ${l.length} reviews`, onclick: () => toggle('year', y, true) }, el('b', { textContent: m.toFixed(1) }), i, el('small', { textContent: y }))
+    return chooser('year', y, { ariaLabel: `${y}: average ${m.toFixed(1)} from ${l.length} reviews`, onclick: () => toggle('year', y, true) }, el('b', { textContent: m.toFixed(1) }), i, el('small', {}, el('span', { textContent: y.slice(0, 2) }), y.slice(2)))
   }))
 }
 
 /* ---------- start ---------- */
 Map.groupBy ??= (l, f) => { const m = new Map(); for (const x of l) { const k = f(x); m.has(k) ? m.get(k).push(x) : m.set(k, [x]) } return m }
 
+// The Worker adds new reviews every day. If it can't be reached, use the copy published with the site.
+async function load() {
+  const get = async (url, options) => {
+    const res = await fetch(url, options)
+    if (!res.ok) throw new Error(res.status)
+    const data = await res.json()
+    if (!(data.rows?.length > 2000)) throw new Error('Too few reviews')
+    return data
+  }
+  try { return await get('https://needledrop.itayadler.workers.dev/reviews.json', { signal: AbortSignal.timeout(8000) }) } catch { return get('reviews.json') }
+}
+
 async function start() {
-  const res = await fetch('reviews.json')
-  if (!res.ok) throw new Error(res.status)
-  const { cols, rows } = await res.json()
+  const { cols, rows } = await load()
   all = rows.map((v, i) => {
     const r = Object.fromEntries(cols.map((c, j) => [c, v[j]]))
     return Object.assign(r, { i, tier: Math.round(r.score), year: r.date.slice(0, 4), text: fold([r.artist, r.album, r.label, r.styles].join(' ')) })
   })
   all.forEach(r => by.set(r.id, r))
+  $('#latest').textContent = `Latest review: ${new Date(all.at(-1).date + 'T12:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`
   const opt = (v, t) => el('option', { value: v, textContent: t })
   $('#genre').append(opt('', 'All genres'), ...[...new Set(all.map(r => r.genre))].filter(Boolean).sort().map(g => opt(g, cap(g))), opt('none', 'No genre'))
   $('#year').append(opt('', 'All years'), ...[...new Set(all.map(r => r.year))].reverse().map(y => opt(y, y)))
