@@ -1,0 +1,10 @@
+{
+  "name": "needledrop",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": { "SEED_URL": "https://needledrop.adler.codes/reviews.json" },
+  "triggers": { "crons": [] },
+  "d1_databases": [{ "binding": "DB", "database_name": "needledrop", "database_id": "72900c2f-4ef7-4ab4-a5ac-6811564f9a27" }]
+}
