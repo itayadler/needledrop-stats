@@ -1,3 +1,4 @@
+import { WorkerEntrypoint } from 'cloudflare:workers'
 import { parse } from './parse.js'
 import { byTitle, bySearch } from './lookup.js'
 import { genreFrom } from './genre.js'
@@ -6,12 +7,21 @@ const UPLOADS = 'UUt7fwAhXDy3oNFTAzF2o8Pw' // theneedledrop's uploads playlist
 const COLS = ['id', 'artist', 'album', 'score', 'pf', 'genre', 'date', 'label', 'styles', 'fav', 'least', 'img', 'sp']
 const OLD = '2022-06-16' // up to here names and genres come from the 2022 scrape
 
-async function youtube(env, path, params) {
+async function ask(env, path, params) {
   if (!env.YOUTUBE_API_KEY) throw new Error('YOUTUBE_API_KEY is not set')
   const url = `${env.YOUTUBE_API ?? 'https://www.googleapis.com'}/youtube/v3/${path}?${new URLSearchParams({ maxResults: '50', ...params })}`
   const res = await fetch(url, { headers: { 'x-goog-api-key': env.YOUTUBE_API_KEY } })
   if (!res.ok) throw new Error(`YouTube answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
-  return (await res.json()).items ?? []
+  return res.json()
+}
+const youtube = async (env, path, params) => (await ask(env, path, params)).items ?? []
+
+// Lets the Hungry Worker read YouTube with this Worker's key, without ever seeing the key. Only reachable through a service binding
+export class YouTube extends WorkerEntrypoint {
+  list(path, params) {
+    if (path !== 'playlistItems' && path !== 'videos') throw new Error('Not allowed')
+    return ask(this.env, path, params)
+  }
 }
 const latest = async env => (await youtube(env, 'playlistItems', { part: 'snippet,contentDetails', playlistId: UPLOADS }))
   .map(i => ({ id: i.contentDetails.videoId, title: i.snippet.title, description: i.snippet.description, publishedAt: i.contentDetails.videoPublishedAt ?? i.snippet.publishedAt }))
